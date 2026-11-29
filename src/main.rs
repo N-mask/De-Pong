@@ -1,5 +1,3 @@
-mod demo;
-
 use macroquad::prelude::*;
 
 const PADDLE_SPEED: f32 = 5.;
