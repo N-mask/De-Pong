@@ -2,7 +2,7 @@ use macroquad::prelude::*;
 
 const PADDLE_SPEED: f32 = 5.;
 const BALL_SPEED: f32 = 7.;
-const PADDLE_WIDTH: f32 = 100.;
+const PADDLE_WIDTH: f32 = 140.;
 const PADDLE_HEIGHT: f32 = 20.;
 const BALL_RADIUS: f32 = 10.;
 #[macroquad::main("Pong")]
@@ -12,6 +12,7 @@ async fn main() {
     let mut direction_x: i8 = 1;
     let mut direction_y: i8 = 1;
     let mut recent: bool = false;
+    let mut points: i16 = 0;
     // pos.1 is constant
     let mut paddle: (f32, f32) = (PADDLE_WIDTH, PADDLE_HEIGHT);
     let mut ball: (f32, f32) = (screen_width() / 2., screen_height() / 2.);
@@ -39,13 +40,18 @@ async fn main() {
         draw_ball(ball.0, ball.1);
 
         //Movements
-        //Move
 
-        paddle.0 = mouse_position_local().x * screen_width() / 2.;
-        paddle.1 = mouse_position_local().y * screen_height() / 2.;
-
-        if left  {move_paddle_left(&mut paddle);}
-        if right {move_paddle_right(&mut paddle);}
+        //Move with mouse
+        if mouse_delta_position().x != 0. {
+            paddle.0 = mouse_position().0;
+        }
+        //Move with keys
+        if left {
+            move_paddle_left(&mut paddle);
+        }
+        if right {
+            move_paddle_right(&mut paddle);
+        }
 
         //Collision - bounds check first before moving
         if ball.0 <= 0. || ball.0 >= screen_width() - 3. * BALL_RADIUS {
@@ -60,6 +66,7 @@ async fn main() {
             if !check_bounds(ball.0, paddle.0) {
                 ball.0 += if recent { -1. } else { 1. } * PADDLE_SPEED;
                 direction_y = 1;
+                points += 1;
             } else {
                 println!("Game over ! ");
                 ball.0 += if recent { -1. } else { 1. } * PADDLE_SPEED;
@@ -81,6 +88,14 @@ async fn main() {
 
         ball.0 -= direction_x as f32 * BALL_SPEED;
         ball.1 += direction_y as f32 * BALL_SPEED / 3.;
+        draw_text(
+            format!("Points: {points}"),
+            screen_width() - PADDLE_WIDTH,
+            PADDLE_HEIGHT / 2.,
+            20.,
+            BLUE,
+        );
+
         draw_fps();
     }
 }
@@ -89,7 +104,7 @@ async fn main() {
 
 fn hide_mouse() {
     show_mouse(false);
-    set_cursor_grab(true);
+    // set_cursor_grab(true);
 }
 
 // Draw the Paddle at given co-ords
@@ -107,7 +122,7 @@ fn check_bounds(ball_x: f32, paddle_x: f32) -> bool {
     ball_x < paddle_x || ball_x >= paddle_x + PADDLE_WIDTH
 }
 fn move_paddle_left(pos: &mut (f32, f32)) {
-    pos.0 = clamp(pos.0 - PADDLE_SPEED, 0., screen_width() - PADDLE_WIDTH);
+    pos.0 = clamp(pos.0 - PADDLE_SPEED, 0., screen_height() - PADDLE_WIDTH);
 }
 
 fn move_paddle_right(pos: &mut (f32, f32)) {
