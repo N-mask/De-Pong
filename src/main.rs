@@ -1,32 +1,39 @@
+mod demo;
+
 use macroquad::prelude::*;
 
-const paddle_speed: f32 = 2.;
-const ball_speed: f32 = 3.;
+const PADDLE_SPEED: f32 = 5.;
+const BALL_SPEED: f32 = 7.;
+const PADDLE_WIDTH: f32 = 100.;
+const PADDLE_HEIGHT: f32 = 20.;
+const BALL_RADIUS: f32 = 10.;
 #[macroquad::main("Pong")]
 async fn main() {
-    let mut up = false;
-    let mut down = false;
-    let mut pause = false;
+    let mut left = false;
+    let mut right = false;
+    let mut direction_x: i8 = 1;
+    let mut direction_y: i8 = 1;
     let mut recent: bool = false;
     // pos.1 is constant
-    let mut paddle: (f32, f32) = (2., 10.);
-    let mut ball: (f32, f32) = (0., 0.);
+    let mut paddle: (f32, f32) = (PADDLE_WIDTH, PADDLE_HEIGHT);
+    let mut ball: (f32, f32) = (screen_width() / 2., screen_height() / 2.);
     hide_mouse();
+    set_fullscreen(true);
     loop {
         //Check key stats
-        if is_key_down(KeyCode::W) || is_key_down(KeyCode::Up) {
-            up = true;
+        if is_key_down(KeyCode::A) || is_key_down(KeyCode::Left) {
+            left = true;
             recent = true;
         }
-        if is_key_released(KeyCode::W) || is_key_released(KeyCode::Up) {
-            up = false;
+        if is_key_released(KeyCode::A) || is_key_released(KeyCode::Left) {
+            left = false;
         }
-        if is_key_down(KeyCode::S) || is_key_down(KeyCode::Down) {
-            down = true;
+        if is_key_down(KeyCode::D) || is_key_down(KeyCode::Right) {
+            right = true;
             recent = false;
         }
-        if is_key_released(KeyCode::S) || is_key_released(KeyCode::Down) {
-            down = false;
+        if is_key_released(KeyCode::D) || is_key_released(KeyCode::Right) {
+            right = false;
         }
 
         //Drawing paddle and ball
@@ -34,13 +41,38 @@ async fn main() {
         draw_ball(ball.0, ball.1);
 
         //Movements
-        //Move paddle
-        if up {
-            paddle.0 += paddle_speed;
+        //Move
+
+        paddle.0 = mouse_position_local().x * screen_width() / 2.;
+        paddle.1 = mouse_position_local().y * screen_height() / 2.;
+
+        if left  {move_paddle_left(&mut paddle);}
+        if right {move_paddle_right(&mut paddle);}
+
+        //Collision - bounds check first before moving
+        if ball.0 <= 0. || ball.0 >= screen_width() - 3. * BALL_RADIUS {
+            direction_x *= -1;
         }
-        if down {
-            paddle.0 -= paddle_speed;
+        if ball.1 >= screen_height() - 6. {
+            direction_y = -1;
         }
+        //Check for paddle here
+        if ball.1 <= 3. * PADDLE_HEIGHT {
+            //Bounce back if within bounds
+            if !check_bounds(ball.0, paddle.0) {
+                ball.0 += if recent { -1. } else { 1. } * PADDLE_SPEED;
+                direction_y = 1;
+            } else {
+                println!("Game over ! ");
+                ball.0 += if recent { -1. } else { 1. } * PADDLE_SPEED;
+                direction_y = 1;
+            }
+            // Game over
+        }
+
+        //Wait for next frame - fetch
+        next_frame().await;
+
         //Move ball
         /*
         Ball speeds *= -1 for every bounce
@@ -48,11 +80,10 @@ async fn main() {
         for direction, we capture the most recently set flag by the paddle, hence the recent flag
         Recent default = 0(down) , 1 (up)
         */
-        ball.0 -= ball_speed;
-        ball.1 += ball_speed / 2.;
 
-        //Collision - bounds check
-        
+        ball.0 -= direction_x as f32 * BALL_SPEED;
+        ball.1 += direction_y as f32 * BALL_SPEED / 3.;
+        draw_fps();
     }
 }
 
@@ -66,10 +97,21 @@ fn hide_mouse() {
 // Draw the Paddle at given co-ords
 //Using f32 as f16 is unstable
 fn draw_paddle(x: f32, y: f32) {
-    draw_rectangle(x, y, 100., 10., GREEN);
+    draw_rectangle(x, y, PADDLE_WIDTH, PADDLE_HEIGHT, GREEN);
 }
 //Draw the ball at given co-ords
 
 fn draw_ball(x: f32, y: f32) {
-    draw_circle(x, y, 3., WHITE);
+    draw_circle(x, y, BALL_RADIUS, WHITE);
+}
+
+fn check_bounds(ball_x: f32, paddle_x: f32) -> bool {
+    ball_x < paddle_x || ball_x >= paddle_x + PADDLE_WIDTH
+}
+fn move_paddle_left(pos: &mut (f32, f32)) {
+    pos.0 = clamp(pos.0 - PADDLE_SPEED, 0., screen_width() - PADDLE_WIDTH);
+}
+
+fn move_paddle_right(pos: &mut (f32, f32)) {
+    pos.0 = clamp(pos.0 + PADDLE_SPEED, 0., screen_height() - PADDLE_WIDTH);
 }
