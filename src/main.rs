@@ -96,7 +96,7 @@ async fn main() {
             BLUE,
         );
 
-        draw_fps();
+        // draw_fps();
     }
 }
 
