@@ -1,3 +1,6 @@
+
+use std::{thread::park_timeout, time::Duration};
+
 use macroquad::prelude::*;
 
 const PADDLE_SPEED: f32 = 5.;
@@ -20,6 +23,10 @@ async fn main() {
     set_fullscreen(true);
     loop {
         //Check key stats
+        if is_key_pressed(KeyCode::Q) || is_key_pressed(KeyCode::Escape) {
+            break;
+        }
+
         if is_key_down(KeyCode::A) || is_key_down(KeyCode::Left) {
             left = true;
             recent = true;
@@ -35,9 +42,11 @@ async fn main() {
             right = false;
         }
 
+        //reset camera
+        set_default_camera();
         //Drawing paddle and ball
         draw_paddle(paddle.0, paddle.1);
-        draw_ball(ball.0, ball.1);
+        draw_ball(ball.0, ball.1,points+1);
 
         //Movements
 
@@ -69,15 +78,20 @@ async fn main() {
                 points += 1;
             } else {
                 println!("Game over ! ");
+                points = 0;
                 ball.0 += if recent { -1. } else { 1. } * PADDLE_SPEED;
                 direction_y = 1;
             }
             // Game over
         }
-
+        if is_key_pressed(KeyCode::Space) {
+            park_timeout(Duration::from_secs(3));
+        }
+        if is_key_pressed(KeyCode::C){
+        }
         //Wait for next frame - fetch
-        next_frame().await;
-
+            next_frame().await;
+        
         //Move ball
         /*
         Ball speeds *= -1 for every bounce
@@ -89,9 +103,9 @@ async fn main() {
         ball.0 -= direction_x as f32 * BALL_SPEED;
         ball.1 += direction_y as f32 * BALL_SPEED / 3.;
         draw_text(
-            format!("Points: {points}"),
-            screen_width() - PADDLE_WIDTH,
-            PADDLE_HEIGHT / 2.,
+            format!("Points: {points:3} "),
+            screen_width() / 2. - 20.,
+            18.,
             20.,
             BLUE,
         );
@@ -114,17 +128,18 @@ fn draw_paddle(x: f32, y: f32) {
 }
 //Draw the ball at given co-ords
 
-fn draw_ball(x: f32, y: f32) {
+fn draw_ball(x: f32, y: f32,points : i16) {
     draw_circle(x, y, BALL_RADIUS, WHITE);
+    draw_poly(x, y, points as u8, BALL_RADIUS, 0., RED);
 }
 
 fn check_bounds(ball_x: f32, paddle_x: f32) -> bool {
     ball_x < paddle_x || ball_x >= paddle_x + PADDLE_WIDTH
 }
 fn move_paddle_left(pos: &mut (f32, f32)) {
-    pos.0 = clamp(pos.0 - PADDLE_SPEED, 0., screen_height() - PADDLE_WIDTH);
+    pos.0 = (pos.0 - PADDLE_SPEED).clamp(0., screen_height() - PADDLE_WIDTH);
 }
 
 fn move_paddle_right(pos: &mut (f32, f32)) {
-    pos.0 = clamp(pos.0 + PADDLE_SPEED, 0., screen_height() - PADDLE_WIDTH);
+    pos.0 = (pos.0 + PADDLE_SPEED).clamp(0., screen_height() - PADDLE_WIDTH);
 }
