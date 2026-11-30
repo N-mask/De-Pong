@@ -17,3 +17,6 @@ Make sure you have [**`Rust`**](https://rust-lang.org/tools/install/) installed
 
 [Install Rust for windows](https://rust-lang.org/tools/install/)
 
+# Current progress :
+
+![Bare bones](./.demo/image.png)
