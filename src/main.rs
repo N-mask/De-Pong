@@ -14,8 +14,10 @@ async fn main() {
     let mut right = false;
     let mut direction_x: i8 = 1;
     let mut direction_y: i8 = 1;
+    // This boolean is used in modified movement of the ball, true = left and false = right
     let mut recent: bool = false;
     let mut points: i16 = 0;
+    let mut speed_inc:i16 = 0;
     // pos.1 is constant
     let mut paddle: (f32, f32) = (PADDLE_WIDTH, PADDLE_HEIGHT);
     let mut ball: (f32, f32) = (screen_width() / 2., screen_height() / 2.);
@@ -41,7 +43,12 @@ async fn main() {
         if is_key_released(KeyCode::D) || is_key_released(KeyCode::Right) {
             right = false;
         }
-
+        if mouse_delta_position().x > 0.{
+            recent = true;
+        }
+        if mouse_delta_position().x < 0.{
+            recent = false;
+        }
         //reset camera
         set_default_camera();
         //Drawing paddle and ball
@@ -76,11 +83,13 @@ async fn main() {
                 ball.0 += if recent { -1. } else { 1. } * PADDLE_SPEED;
                 direction_y = 1;
                 points += 1;
+                speed_inc += 1;
             } else {
                 println!("Game over ! ");
                 points = 0;
                 ball.0 += if recent { -1. } else { 1. } * PADDLE_SPEED;
                 direction_y = 1;
+                speed_inc = 0;
             }
             // Game over
         }
@@ -100,8 +109,8 @@ async fn main() {
         Recent default = 0(down) , 1 (up)
         */
 
-        ball.0 -= direction_x as f32 * BALL_SPEED;
-        ball.1 += direction_y as f32 * BALL_SPEED / 3.;
+        ball.0 -= direction_x as f32 * (BALL_SPEED + speed_inc as f32);
+        ball.1 += direction_y as f32 * (BALL_SPEED + speed_inc as f32) / 3.;
         draw_text(
             format!("Points: {points:3} "),
             screen_width() / 2. - 20.,
