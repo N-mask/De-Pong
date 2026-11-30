@@ -8,6 +8,7 @@ const BALL_SPEED: f32 = 7.;
 const PADDLE_WIDTH: f32 = 140.;
 const PADDLE_HEIGHT: f32 = 20.;
 const BALL_RADIUS: f32 = 10.;
+const SPEED_INCREMENT_FACTOR:i8 = 3;
 #[macroquad::main("Pong")]
 async fn main() {
     let mut left = false;
@@ -83,7 +84,7 @@ async fn main() {
                 ball.0 += if recent { -1. } else { 1. } * PADDLE_SPEED;
                 direction_y = 1;
                 points += 1;
-                speed_inc += 1;
+                speed_inc += SPEED_INCREMENT_FACTOR as i16;
             } else {
                 println!("Game over ! ");
                 points = 0;
