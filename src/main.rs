@@ -1,126 +1,182 @@
-
-use std::{thread::park_timeout, time::Duration};
+use std::{thread::sleep, time::Duration};
 
 use macroquad::prelude::*;
 
-const PADDLE_SPEED: f32 = 5.;
+//Constants - source only editable
 const BALL_SPEED: f32 = 7.;
 const PADDLE_WIDTH: f32 = 140.;
 const PADDLE_HEIGHT: f32 = 20.;
 const BALL_RADIUS: f32 = 10.;
-const SPEED_INCREMENT_FACTOR:i8 = 3;
+const SPEED_INCREMENT_FACTOR: f32 = 3.;
+// const SPEED_INCREMENT_FACTOR: i8 = 3;
+
+// The game_state struct: The holy grail of all settings and features and data
+struct GameState {
+    pause: bool,
+    _set: GameSettings,
+    data: GameData,
+    var: GameCritData,
+}
+
+//game settings sub-struct
+struct GameSettings {
+    //TODO : Add settings
+}
+
+// game data
+struct GameData {
+    points: i32,
+    speed_increment: f32,
+}
+//Critical low-level data
+struct GameCritData {
+    //x modifier for ball : true = 1 (right)
+    dir_x: bool,
+    // y modifier for ball : true = 1 (down)
+    dir_y: bool,
+    paddle_position: (f32, f32),
+    ball_position: (f32, f32),
+}
+//Implementations of all structs one-by-one in reverse order
+
+impl GameCritData {
+    fn new() -> Self {
+        //Random game_state.var.ball_position position
+        let r = rand::rand().clamp(0, screen_height() as u32 / 10);
+        println!("{r}");
+        Self {
+            dir_x: (false),
+            dir_y: (false),
+            paddle_position: (PADDLE_WIDTH, PADDLE_HEIGHT),
+            ball_position: (screen_width() / 2., screen_height() / 2.),
+        }
+    }
+}
+
+impl GameData {
+    fn new() -> Self {
+        Self {
+            points: 0,
+            speed_increment: 0.,
+        }
+    }
+}
+impl GameSettings {
+    fn new() -> Self {
+        Self {}
+    }
+}
+
+impl GameState {
+    fn new() -> Self {
+        Self {
+            pause: false,
+            _set: GameSettings::new(),
+            data: GameData::new(),
+            var: GameCritData::new(),
+        }
+    }
+}
+
 #[macroquad::main("Pong")]
 async fn main() {
-    let mut left = false;
-    let mut right = false;
-    let mut direction_x: i8 = 1;
-    let mut direction_y: i8 = 1;
-    // This boolean is used in modified movement of the ball, true = left and false = right
-    let mut recent: bool = false;
-    let mut points: i16 = 0;
-    let mut speed_inc:i16 = 0;
-    // pos.1 is constant
-    let mut paddle: (f32, f32) = (PADDLE_WIDTH, PADDLE_HEIGHT);
-    let mut ball: (f32, f32) = (screen_width() / 2., screen_height() / 2.);
+    //Define the game state here
+
+    // This boolean is used in modified movement of the game_state.var.ball_position, true = left and false = right
+    // let mut recent: bool = false;
+    // let mut points: i16 = 0;
+    // let mut speed_inc: i16 = 0;
+
+    // Declare game_state
+    let mut game_state: GameState = GameState::new();
+
     hide_mouse();
     set_fullscreen(true);
     loop {
-        //Check key stats
-        if is_key_pressed(KeyCode::Q) || is_key_pressed(KeyCode::Escape) {
-            break;
-        }
-
-        if is_key_down(KeyCode::A) || is_key_down(KeyCode::Left) {
-            left = true;
-            recent = true;
-        }
-        if is_key_released(KeyCode::A) || is_key_released(KeyCode::Left) {
-            left = false;
-        }
-        if is_key_down(KeyCode::D) || is_key_down(KeyCode::Right) {
-            right = true;
-            recent = false;
-        }
-        if is_key_released(KeyCode::D) || is_key_released(KeyCode::Right) {
-            right = false;
-        }
-        if mouse_delta_position().x > 0.{
-            recent = true;
-        }
-        if mouse_delta_position().x < 0.{
-            recent = false;
-        }
-        //reset camera
-        set_default_camera();
         //Drawing paddle and ball
-        draw_paddle(paddle.0, paddle.1);
-        draw_ball(ball.0, ball.1,points+1);
-
-        //Movements
-
-        //Move with mouse
-        if mouse_delta_position().x != 0. {
-            paddle.0 = mouse_position().0;
-        }
-        //Move with keys
-        if left {
-            move_paddle_left(&mut paddle);
-        }
-        if right {
-            move_paddle_right(&mut paddle);
-        }
-
-        //Collision - bounds check first before moving
-        if ball.0 <= 0. || ball.0 >= screen_width() - 3. * BALL_RADIUS {
-            direction_x *= -1;
-        }
-        if ball.1 >= screen_height() - 6. {
-            direction_y = -1;
-        }
-        //Check for paddle here
-        if ball.1 <= 3. * PADDLE_HEIGHT {
-            //Bounce back if within bounds
-            if !check_bounds(ball.0, paddle.0) {
-                ball.0 += if recent { -1. } else { 1. } * PADDLE_SPEED;
-                direction_y = 1;
-                points += 1;
-                speed_inc += SPEED_INCREMENT_FACTOR as i16;
-            } else {
-                println!("Game over ! ");
-                points = 0;
-                ball.0 += if recent { -1. } else { 1. } * PADDLE_SPEED;
-                direction_y = 1;
-                speed_inc = 0;
-            }
-            // Game over
-        }
-        if is_key_pressed(KeyCode::Space) {
-            park_timeout(Duration::from_secs(3));
-        }
-        if is_key_pressed(KeyCode::C){
-        }
-        //Wait for next frame - fetch
-            next_frame().await;
-        
-        //Move ball
-        /*
-        Ball speeds *= -1 for every bounce
-        The y speed is added from the paddle absolutely (mod)
-        for direction, we capture the most recently set flag by the paddle, hence the recent flag
-        Recent default = 0(down) , 1 (up)
-        */
-
-        ball.0 -= direction_x as f32 * (BALL_SPEED + speed_inc as f32);
-        ball.1 += direction_y as f32 * (BALL_SPEED + speed_inc as f32) / 3.;
-        draw_text(
-            format!("Points: {points:3} "),
-            screen_width() / 2. - 20.,
-            18.,
-            20.,
-            BLUE,
+        draw_paddle(
+            game_state.var.paddle_position.0,
+            game_state.var.paddle_position.1,
         );
+        draw_ball(&game_state);
 
-        // draw_fps();
+        // Don't do movements if paused
+
+        if !game_state.pause {
+            //Move with mouse
+            if mouse_delta_position().x != 0. {
+                game_state.var.paddle_position.0 = mouse_position().0;
+            }
+
+            //Collision - bounds check first before moving
+
+            ball_collision_check(&mut game_state);
+
+            //Check for paddle here
+
+            if game_state.var.ball_position.1 <= 3. * PADDLE_HEIGHT {
+                //Bounce back if within bounds
+
+                if !check_bounds(
+                    game_state.var.ball_position.0,
+                    game_state.var.paddle_position.0,
+                ) {
+                    bounce_from_paddle(&mut game_state);
+                } else {
+                    // Game over
+                    println!("Game over ! ");
+                    game_over(&mut game_state);
+                }
+            }
+
+            //Move ball - bounce/collider logic
+            // Skip this if paused
+
+            move_ball(&mut game_state);
+            draw_text(
+                format!("Points: {}", game_state.data.points),
+                screen_width() / 2. - 20.,
+                18.,
+                20.,
+                BLUE,
+            );
+
+            // check for pause key - space or p
+            if is_key_pressed(KeyCode::Space) {
+                game_state.pause = true;
+                show_mouse(true);
+            }
+            sleep(Duration::from_secs_f64(1. / 60.));
+            next_frame().await;
+            continue;
+        } else {
+            if is_key_pressed(KeyCode::Space) || is_key_pressed(KeyCode::P) {
+                game_state.pause = false;
+                show_mouse(false);
+            }
+            sleep(Duration::from_millis(100));
+            draw_text(format!("Paused"), screen_width() / 2. - 20., 18., 20., BLUE);
+        }
+        next_frame().await;
+    }
+}
+
+fn move_ball(state: &mut GameState) {
+    state.var.ball_position.0 -= { if state.var.dir_x { 1 } else { -1 } } as f32
+        * (BALL_SPEED + state.data.speed_increment as f32);
+    state.var.ball_position.1 += { if state.var.dir_y { 1 } else { -1 } } as f32
+        * (BALL_SPEED + state.data.speed_increment as f32)
+        / 3.;
+}
+
+fn ball_collision_check(state: &mut GameState) {
+    if state.var.ball_position.0 <= 0.
+        || state.var.ball_position.0 >= screen_width() - 3. * BALL_RADIUS
+    {
+        state.var.dir_x = !state.var.dir_x;
+    }
+    if state.var.ball_position.1 >= screen_height() - 6. {
+        state.var.dir_y = !state.var.dir_y;
     }
 }
 
@@ -132,24 +188,45 @@ fn hide_mouse() {
 }
 
 // Draw the Paddle at given co-ords
+
 //Using f32 as f16 is unstable
+
 fn draw_paddle(x: f32, y: f32) {
     draw_rectangle(x, y, PADDLE_WIDTH, PADDLE_HEIGHT, GREEN);
 }
+
 //Draw the ball at given co-ords
 
-fn draw_ball(x: f32, y: f32,points : i16) {
-    draw_circle(x, y, BALL_RADIUS, WHITE);
-    draw_poly(x, y, points as u8, BALL_RADIUS, 0., RED);
+fn draw_ball(data: &GameState) {
+    draw_circle(
+        data.var.ball_position.0,
+        data.var.ball_position.1,
+        BALL_RADIUS,
+        WHITE,
+    );
+    draw_poly(
+        data.var.ball_position.0,
+        data.var.ball_position.1,
+        data.data.points as u8,
+        BALL_RADIUS,
+        0.,
+        RED,
+    );
 }
 
 fn check_bounds(ball_x: f32, paddle_x: f32) -> bool {
     ball_x < paddle_x || ball_x >= paddle_x + PADDLE_WIDTH
 }
-fn move_paddle_left(pos: &mut (f32, f32)) {
-    pos.0 = (pos.0 - PADDLE_SPEED).clamp(0., screen_height() - PADDLE_WIDTH);
+
+fn bounce_from_paddle(data: &mut GameState) {
+    data.var.dir_y = true;
+    data.data.points += 1;
+    data.data.speed_increment += SPEED_INCREMENT_FACTOR;
 }
 
-fn move_paddle_right(pos: &mut (f32, f32)) {
-    pos.0 = (pos.0 + PADDLE_SPEED).clamp(0., screen_height() - PADDLE_WIDTH);
+fn game_over(data: &mut GameState) {
+    //reset ball
+    data.data.points = 0;
+    data.data.speed_increment = 0.;
+    data.var.ball_position = (screen_width() / 2., screen_height() / 2.);
 }

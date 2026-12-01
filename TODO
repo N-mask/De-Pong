@@ -1,6 +1,9 @@
-1. Implement pause menu using a global enum
-2. Move animations and code in loop{} to separate functions to increase modularity and readability
-3. Implement effects like motionblur, bloom, etc.
-4. Implement shop system
-5. Implement subtitles
-6. Implement save file
+TODO list , sorted by priority
+
+                ...Done : Implement bounce from paddle logic
+                ...Done : Implement pause menu using a global enum
+Move animations and code in loop{} to separate functions to increase modularity and readability
+Implement effects like motionblur, bloom, etc.
+Implement shop system
+Implement subtitles
+Implement save file
