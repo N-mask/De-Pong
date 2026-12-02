@@ -1,6 +1,8 @@
-use macroquad::{input::KeyCode::P, prelude::*};
+use macroquad::{input::KeyCode::{P, Q}, prelude::*};
 use std::{thread::sleep, time::Duration};
 
+use crate::subtitle::Subtitle;
+mod subtitle;
 //Constants - source only editable
 const BALL_SPEED: f32 = 7.;
 const PADDLE_WIDTH: f32 = 140.;
@@ -37,12 +39,13 @@ struct GameCritData {
     dir_y: bool,
     paddle_position: (f32, f32),
     ball_position: (f32, f32),
+    speak: Subtitle,
 }
 //Implementations of all structs one-by-one in reverse order
 
 impl GameCritData {
     fn new() -> Self {
-        //Random game_state.var.ball_position position
+        //Random ball position
         let r = rand::rand().clamp(0, screen_height() as u32 / 10);
         println!("{r}");
         Self {
@@ -50,6 +53,7 @@ impl GameCritData {
             dir_y: (false),
             paddle_position: (PADDLE_WIDTH, PADDLE_HEIGHT * 1.5),
             ball_position: (screen_width() / 2., screen_height() / 2.),
+            speak: Subtitle::new((screen_width()/2., screen_height()-30.), YELLOW, 30.),
         }
     }
 }
@@ -99,13 +103,18 @@ async fn main() {
     set_fullscreen(true);
 
     loop {
-        clear_background(PINK);
+        clear_background(BLACK);
         //Drawing paddle and ball
         draw_paddle(
             game_state.var.paddle_position.0,
             game_state.var.paddle_position.1,
         );
         draw_ball(&game_state);
+
+        //Keyboard shortcuts to quit: ESC or Q
+        if is_key_pressed(Q) || is_key_pressed(KeyCode::Escape){
+            break;
+        }
 
         // Don't do movements if paused
 
@@ -121,7 +130,9 @@ async fn main() {
 
             //Check for paddle collision here
 
-            if game_state.var.ball_position.1 <= BALL_RADIUS + game_state.var.paddle_position.1 + PADDLE_HEIGHT {
+            if game_state.var.ball_position.1
+                <= BALL_RADIUS + game_state.var.paddle_position.1 + PADDLE_HEIGHT
+            {
                 //Bounce back if within bounds
 
                 if !check_bounds(
@@ -132,23 +143,40 @@ async fn main() {
                 } else {
                     // Game over
                     game_state.data.lost_count += 1;
-                    // subtitle(
-                    //     "You lose {} times",
-                    //     &mut game_state,
-                    //     Duration::from_secs(10),
-                    // );
                     println!("Game over ! ");
                     game_over(&mut game_state);
                     continue;
                 }
             }
 
+            //
+
+            // The subtitles render here
+
+            match game_state.data.lost_count {
+                1 => {
+                    if game_state.var.speak._completed {
+                        game_state.var.speak.text = "".to_string();
+                    }
+                    else{
+                    game_state.var.speak.draw(&format!(
+                        "Lost at {} points ... ",
+                        game_state.data.points
+                    ));
+                }
+                }
+                _ => (),
+            }
+
+            //clear the message if its done
+
             //Move ball - bounce/collider logic
 
-            // Skip this if paused
-
             move_ball(&mut game_state);
-            draw_info_text(&format!("Points: {}",game_state.data.points),&mut game_state);
+            draw_info_text(
+                &format!("Points: {}", game_state.data.points),
+                &mut game_state,
+            );
 
             // check for pause key - space or p
             if is_key_pressed(KeyCode::Space) || is_key_pressed(P) {
@@ -170,10 +198,6 @@ async fn main() {
         next_frame().await;
     }
 }
-
-// fn subtitle(arg: String, game_state: &mut GameState, from_secs: Duration) -> () {
-
-// }
 
 fn move_ball(state: &mut GameState) {
     state.var.ball_position.0 -= { if state.var.dir_x { 1 } else { -1 } } as f32
@@ -243,12 +267,11 @@ fn game_over(data: &mut GameState) {
     data.var.ball_position = (screen_width() / 2., screen_height() / 2.);
 }
 
-fn draw_info_text(text:&str ,game_state: &mut GameState) {
-    // let jitter = rand::gen_range(1, 10);
+fn draw_info_text(text: &str, game_state: &mut GameState) {
     draw_text(
         text,
         screen_width() / 2. + game_state.set.font_size - PADDLE_HEIGHT,
-        game_state.set.font_size, //+ jitter as f32,
+        game_state.set.font_size,
         game_state.set.font_size,
         BLUE,
     );
