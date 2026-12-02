@@ -2,8 +2,8 @@ TODO list , sorted by priority
 
                 ...Done : Implement bounce from paddle logic
                 ...Done : Implement pause menu using a global enum
-Implement dialogue subtext
-Move animations and code in loop{} to separate functions to increase modularity and readability
+                ...Done Implement dialogue subtext
 Implement effects like motionblur, bloom, etc.
+Move animations and code in loop{} to separate functions to increase modularity and readability
 Implement shop system
 Implement save file
