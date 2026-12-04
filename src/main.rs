@@ -1,4 +1,7 @@
-use macroquad::{input::KeyCode::{P, Q}, prelude::*};
+use macroquad::{
+    input::KeyCode::{P, Q},
+    prelude::*,
+};
 use std::{thread::sleep, time::Duration};
 
 use crate::subtitle::Subtitle;
@@ -53,7 +56,7 @@ impl GameCritData {
             dir_y: (false),
             paddle_position: (PADDLE_WIDTH, PADDLE_HEIGHT * 1.5),
             ball_position: (screen_width() / 2., screen_height() / 2.),
-            speak: Subtitle::new((screen_width()/2., screen_height()-30.), YELLOW, 30.),
+            speak: Subtitle::new((screen_width() / 2., screen_height() - 30.), YELLOW, 30.),
         }
     }
 }
@@ -110,9 +113,8 @@ async fn main() {
             game_state.var.paddle_position.1,
         );
         draw_ball(&game_state);
-
         //Keyboard shortcuts to quit: ESC or Q
-        if is_key_pressed(Q) || is_key_pressed(KeyCode::Escape){
+        if is_key_pressed(Q) || is_key_pressed(KeyCode::Escape) {
             break;
         }
 
@@ -157,13 +159,12 @@ async fn main() {
                 1 => {
                     if game_state.var.speak._completed {
                         game_state.var.speak.text = "".to_string();
+                    } else {
+                        game_state
+                            .var
+                            .speak
+                            .draw(&format!("Lost at {} points ... ", game_state.data.points));
                     }
-                    else{
-                    game_state.var.speak.draw(&format!(
-                        "Lost at {} points ... ",
-                        game_state.data.points
-                    ));
-                }
                 }
                 _ => (),
             }
@@ -238,7 +239,7 @@ fn draw_ball(data: &GameState) {
         data.var.ball_position.0,
         data.var.ball_position.1,
         BALL_RADIUS,
-        WHITE,
+        YELLOW,
     );
     draw_poly(
         data.var.ball_position.0,
@@ -246,7 +247,7 @@ fn draw_ball(data: &GameState) {
         data.data.points as u8,
         BALL_RADIUS,
         0.,
-        RED,
+        BLACK,
     );
 }
 
